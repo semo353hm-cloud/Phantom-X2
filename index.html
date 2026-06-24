@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Phantom X - Online Multiplayer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #000;
+      overflow: hidden;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      color: #fff;
+      user-select: none;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: crosshair;
+    }
+
+    /* ===== TOP BAR ===== */
+   .top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 50px;
+      background: linear-gradient(180deg, rgba(0,0,0,0.9) 0%, transparent 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      pointer-events: none;
+    }
+
+   .top-bar > * { pointer-events: auto; }
+
+    #status {
+      background: rgba(0,255,255,0.1);
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 11px;
+      border: 1px solid #0ff;
+      font-weight: bold;
+    }
+
+   .top-controls {
+      display: flex;
+      gap: 10px;
+    }
+
+   .top-btn {
+      background: rgba(0,255,255,0.2);
+      color: #0ff;
+      border: 1px solid #0ff;
+      padding: 6px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 11px;
+      transition: all 0.2s;
+    }
+   .top-btn:hover { background: rgba(0,255,255,0.4); }
+   .top-btn.active { background: #0ff; color: #000; }
+
+    /* ===== HUD ===== */
+    #hud {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      background: rgba(0,0,0,0.8);
+      padding: 15px;
+      border-radius: 8px;
+      border: 1px solid #333;
+      font-size: 12px;
+      min-width: 200px;
+    }
+
+   .hud-line {
+      margin: 5px 0;
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+   .hud-label { color: #888; }
+   .hud-value { color: #0ff; font-weight: bold; }
+   .hud-value.rec { color: #f00; animation: blink 1s infinite; }
+   .hud-value.on { color: #0f0; }
+   .hud-value.off { color: #666; }
+
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0.3; }
+    }
+
+    /* ===== MINIMAP ===== */
+    #minimap {
+      position: absolute;
+      top: 60px;
+      right: 20px;
+      width: 180px;
+      height: 180px;
+      background: rgba(0,0,0,0.9);
+      border: 2px solid #0ff;
+      border-radius: 4px;
+    }
+
+    /* ===== SCOREBOARD ===== */
+    #scoreboard {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0,0,0,0.95);
+      border: 2px solid #0ff;
+      border-radius: 8px;
+      padding: 20px;
+      min-width: 400px;
+      display: none;
+    }
+
+    #scoreboard.visible { display: block; }
+
+    #scoreboard h3 {
+      text-align: center;
+      color: #0ff;
+      margin-bottom: 15px;
+      font-size: 18px;
+    }
+
+   .score-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px;
+      border-bottom: 1px solid #222;
+      font-size: 13px;
+    }
+
+   .score-row.header {
+      font-weight: bold;
+      color: #0ff;
+      border-bottom: 2px solid #0ff;
+    }
+
+    /* ===== SETTINGS PANEL ===== */
+    #settingsPanel {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0,0,0,0.98);
+      border: 2px solid #0ff;
+      border-radius: 12px;
+      padding: 30px;
+      min-width: 500px;
+      max-height: 80vh;
+      overflow-y: auto;
+      display: none;
+      z-index: 1000;
+    }
+
+    #settingsPanel.visible { display: block; }
+
+    #settingsPanel h2 {
+      color: #0ff;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+   .setting-group {
+      margin-bottom: 20px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid #222;
+    }
+
+   .setting-group h3 {
+      color: #0ff;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+   .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 10px 0;
+      font-size: 13px;
+    }
+
+   .setting-row label { color: #ccc; }
+
+   .setting-row input[type="range"] {
+      width: 150px;
+    }
+
+   .setting-row select,.setting-row input[type="checkbox"] {
+      cursor: pointer;
+    }
+
+   .close-settings {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: #f00;
+      color: #fff;
+      border: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    /* ===== LOADING ===== */
+    #loading {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      z-index: 9999;
+    }
+
+    #loading.hidden { display: none; }
+
+   .loader {
+      border: 4px solid #222;
+      border-top: 4px solid #0ff;
+      border-radius: 50%;
+      width: 50px;
+      height: 50px;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    #loadingText {
+      margin-top: 20px;
+      color: #0ff;
+      font-size: 14px;
+    }
+
+    /* ===== SUBTITLES ===== */
+    #subtitleContainer {
+      position: absolute;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    /* ===== MOBILE ===== */
+    @media (max-width: 768px) {
+     .top-bar { height: 40px; padding: 0 10px; }
+      #hud { bottom: 10px; left: 10px; padding: 10px; font-size: 11px; }
+      #minimap { width: 120px; height: 120px; top: 50px; right: 10px; }
+      #settingsPanel { min-width: 90%; padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div id="loading">
+    <div class="loader"></div>
+    <div id="loadingText">Connecting to Phantom X...</div>
+  </div>
+
+  <!-- Game Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div id="status">Connecting...</div>
+    <div class="top-controls">
+      <button class="top-btn" id="scoreboardBtn">TAB</button>
+      <button class="top-btn" id="settingsBtn">Settings</button>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-line">
+      <span class="hud-label">Radio:</span>
+      <span class="hud-value" id="hudRadio">Squad [1-5]</span>
+    </div>
+    <div class="hud-line">
+      <span class="hud-label">Cloak:</span>
+      <span class="hud-value off" id="hudCloak">OFF [F]</span>
+    </div>
+    <div class="hud-line">
+      <span class="hud-label">Voice:</span>
+      <span class="hud-value off" id="hudVoice">OFF [V]</span>
+    </div>
+    <div class="hud-line">
+      <span class="hud-label">Record:</span>
+      <span class="hud-value off" id="hudRecord">OFF [R]</span>
+    </div>
+    <div class="hud-line">
+      <span class="hud-label">Ping:</span>
+      <span class="hud-value" id="hudPing">-- ms</span>
+    </div>
+  </div>
+
+  <!-- Minimap -->
+  <canvas id="minimap"></canvas>
+
+  <!-- Scoreboard -->
+  <div id="scoreboard">
+    <h3>SCOREBOARD</h3>
+    <div class="score-row header">
+      <span>Player</span>
+      <span>Kills</span>
+      <span>Deaths</span>
+      <span>Ping</span>
+    </div>
+    <div id="scoreboardContent"></div>
+  </div>
+
+  <!-- Settings Panel -->
+  <div id="settingsPanel">
+    <button class="close-settings" id="closeSettingsBtn">×</button>
+    <h2>SETTINGS</h2>
+
+    <div class="setting-group">
+      <h3>Audio</h3>
+      <div class="setting-row">
+        <label>Master Volume</label>
+        <input type="range" id="masterVolume" min="0" max="100" value="100">
+      </div>
+      <div class="setting-row">
+        <label>Voice Chat</label>
+        <input type="checkbox" id="voiceChatToggle">
+      </div>
+      <div class="setting-row">
+        <label>Push To Talk</label>
+        <input type="checkbox" id="voicePTTToggle" checked>
+      </div>
+      <div class="setting-row">
+        <label>Radio Static</label>
+        <input type="range" id="radioStatic" min="0" max="100" value="30">
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <h3>Subtitles</h3>
+      <div class="setting-row">
+        <label>Enabled</label>
+        <input type="checkbox" id="subtitlesToggle" checked>
+      </div>
+      <div class="setting-row">
+        <label>Language</label>
+        <select id="subtitleLang">
+          <option value="en">English</option>
+          <option value="ar">العربية</option>
+          <option value="es">Español</option>
+          <option value="fr">Français</option>
+          <option value="de">Deutsch</option>
+          <option value="zh">中文</option>
+          <option value="ja">日本語</option>
+          <option value="ru">Русский</option>
+          <option value="pt">Português</option>
+          <option value="hi">हिन्दी</option>
+          <option value="tr">Türkçe</option>
+          <option value="ko">한국어</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <label>Font Size</label>
+        <input type="range" id="subtitleSize" min="12" max="24" value="16">
+      </div>
+      <div class="setting-row">
+        <label>Player Colors</label>
+        <input type="checkbox" id="playerColorsToggle" checked>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <h3>Graphics</h3>
+      <div class="setting-row">
+        <label>Quality</label>
+        <select id="graphicsQuality">
+          <option value="low">Low</option>
+          <option value="hd" selected>HD</option>
+          <option value="ultra">Ultra</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <label>Cloud Sync</label>
+        <input type="checkbox" id="cloudSyncToggle" checked>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <h3>TTS</h3>
+      <div class="setting-row">
+        <label>Enabled</label>
+        <input type="checkbox" id="ttsToggle">
+      </div>
+      <div class="setting-row">
+        <label>Rate</label>
+        <input type="range" id="ttsRate" min="50" max="200" value="100">
+      </div>
+      <div class="setting-row">
+        <label>Pitch</label>
+        <input type="range" id="ttsPitch" min="50" max="200" value="100">
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtitle Container -->
+  <div id="subtitleContainer"></div>
+
+  <!-- Module Entry Point -->
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

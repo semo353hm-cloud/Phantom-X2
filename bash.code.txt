@@ -1,0 +1,4 @@
+npm i -g firebase-tools
+firebase login
+firebase init hosting # اختار existing project
+firebase deploy
